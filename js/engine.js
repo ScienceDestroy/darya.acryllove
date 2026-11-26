@@ -317,14 +317,22 @@ function layoutStrips(d,markers,print,{showSafe=true}={}){
       const texts=[];
       if(d.showCode) texts.push({f:"code",x:x+d.codeIndent,s:c.m.code,w:d.codeBold?700:400,it:d.codeItalic,fill:d.textColor});
       if(d.showName) texts.push({f:"name",x:x+d.nameIndent,s:c.m.name,w:d.nameBold?700:400,it:d.nameItalic,fill:d.nameColor});
+      if(d.blank){ // линии под запись от руки: длина каждой своя (0 — до кольца), название идёт после кода через зазор
+        const end=ringL-1.5;
+        let lx=x+d.codeIndent;
+        texts.forEach(t=>{
+          if(t.f==="name") lx = d.showCode ? lx+d.blankGap : x+d.nameIndent;
+          const len = t.f==="code" ? d.blankCodeLen : d.blankNameLen;
+          const x2 = Math.min(end, len>0 ? lx+len : end);
+          const ly=baselineCentered(cy,d.font,t.w,t.it,fs)+0.6;
+          if(x2-lx>1) items.push(S.line(lx,ly,x2,ly,{stroke:lc,sw:d.blankLineW}));
+          lx=x2;
+        });
+        return;
+      }
       texts.forEach(t=>{
         const next=Math.min(ringL, ...texts.filter(o=>o.x>t.x+0.01).map(o=>o.x));
         const maxW=next-t.x-1;
-        if(d.blank){ // линия под запись от руки на уровне базовой линии текста
-          const ly=baselineCentered(cy,d.font,t.w,t.it,fs)+0.6;
-          if(maxW>2) items.push(S.line(t.x,ly,t.x+maxW-1.5,ly,{stroke:lc,sw:d.blankLineW}));
-          return;
-        }
         const r=fitText(t.s,d.font,t.w,t.it,fs,maxW,d.autoFit);
         if(r.cut && t.s) cutTexts++; if(r.shrunk) shrunk++;
         if(r.s) items.push(S.text(t.x,baselineCentered(cy,d.font,t.w,t.it,r.size),r.s,{fam:d.font,size:r.size,w:t.w,it:t.it,fill:t.fill,ref:{i:c.idx,f:t.f}}));
