@@ -273,8 +273,11 @@ function layoutStrips(d,markers,print,{showSafe=true}={}){
   if(d.rowH>cH) warn.push("Высота ленточки больше рабочей области листа.");
   const x0 = d.mL + (d.hAlign==="center" ? (cW-gridW)/2 : 0);
   const rowsPP = Math.max(1,Math.floor((cH+d.gapY+1e-6)/(d.rowH+d.gapY)));
-  const perPage = rowsPP*cols, n=markers.length;
-  const chunks=[]; for(let s=0;s<n;s+=perPage) chunks.push(markers.slice(s,s+perPage));
+  const perPage = rowsPP*cols;
+  // пустая разлиновка: целые листы пустых ленточек, код и название вписываются от руки
+  const list = d.blank ? Array.from({length:perPage*Math.max(1,d.blankPages|0)},()=>({code:"",name:""})) : markers;
+  const n=list.length;
+  const chunks=[]; for(let s=0;s<n;s+=perPage) chunks.push(list.slice(s,s+perPage));
   if(!chunks.length) chunks.push([]);
   const fs=d.fs*PT, lc=d.lineColor, bw=d.borderW;
   const collapse = d.border!=="none" && d.gapX<0.01 && d.gapY<0.01 && d.corner<0.01;
@@ -317,6 +320,11 @@ function layoutStrips(d,markers,print,{showSafe=true}={}){
       texts.forEach(t=>{
         const next=Math.min(ringL, ...texts.filter(o=>o.x>t.x+0.01).map(o=>o.x));
         const maxW=next-t.x-1;
+        if(d.blank){ // линия под запись от руки на уровне базовой линии текста
+          const ly=baselineCentered(cy,d.font,t.w,t.it,fs)+0.6;
+          if(maxW>2) items.push(S.line(t.x,ly,t.x+maxW-1.5,ly,{stroke:lc,sw:d.blankLineW}));
+          return;
+        }
         const r=fitText(t.s,d.font,t.w,t.it,fs,maxW,d.autoFit);
         if(r.cut && t.s) cutTexts++; if(r.shrunk) shrunk++;
         if(r.s) items.push(S.text(t.x,baselineCentered(cy,d.font,t.w,t.it,r.size),r.s,{fam:d.font,size:r.size,w:t.w,it:t.it,fill:t.fill,ref:{i:c.idx,f:t.f}}));

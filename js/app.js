@@ -44,6 +44,7 @@ const DEFAULT_DESIGN={
   border:"solid",borderW:0.25,corner:0,cropMarks:false,
   font:"Montserrat, Arial, sans-serif",fs:10,codeBold:false,codeItalic:false,nameBold:false,nameItalic:false,
   showCode:true,showName:true,codeIndent:14,nameIndent:34,autoFit:true,
+  blank:false,blankPages:1,blankLineW:0.25,
   spots:1,spotSize:7,spotIndent:3,spotGap:1.5,spotShape:"circle",spotDash:true,
   ring:true,ringSize:5,ringIndent:3,
   line:false,lineX:24,vlineW:0.26,
@@ -380,6 +381,11 @@ function buildStripsPanes(){
   ],()=>state.design,onDesign);
   /* --- Ленточка --- */
   buildForm(pane("strips","style"),[
+    {title:"Пустая разлиновка",fields:[
+      tog("blank","Подчёркнутые строки вместо кодов"),
+      row(num("blankPages","Листов",1,20,1,"шт",{show:d=>d.blank}),num("blankLineW","Толщина линии",0.1,1,0.05,"мм",{show:d=>d.blank})),
+      custom(w=>{ w.innerHTML=`<p class="hint">Список маркеров не нужен: лист заполняется пустыми ленточками, а код и название вписываются от руки на линиях. Где начинаются линии, задают «Сдвиг кода» и «Сдвиг названия» ниже.</p>`; }),
+    ]},
     {title:"Текст",fields:[
       font("font","Шрифт"),
       row(num("fs","Размер",5,24,0.5,"pt"),tog("autoFit","Ужимать длинный текст")),
@@ -691,6 +697,7 @@ function renderNow(){
   const W=L.pages[0].w, H=L.pages[0].h, size=`${+W.toFixed(1)}×${+H.toFixed(1)} мм`;
   $("#pageInfo").textContent = state.mode==="tracker"
     ? (L.info.divider?`Разделитель · 2 стороны · ${size}`:`Трекер · ${size}${L.info.units>1?` · ${L.info.units} стр. на листе`:""}`)
+    : state.design.blank ? `Пустая разлиновка · ${L.pages.length} стр. · ${L.info.perPage} на стр. · ${size}`
     : (state.markers.length?`${L.pages.length} стр. · ${L.info.perPage} на стр. · ${state.markers.length} маркеров · ${size}`:size);
   $("#zoomVal").textContent=Math.round(state.zoom*100)+"%";
   refreshForms();
@@ -858,7 +865,7 @@ async function boot(){
   $$("#modeSeg button").forEach(b=>b.onclick=()=>setMode(b.dataset.v));
   $("#btnTheme").onclick=()=>applyTheme(document.body.dataset.theme==="dark"?"light":"dark");
   $("#btnPrint").onclick=()=>doPrint(currentPagesForOutput());
-  $("#btnPdf").onclick=()=>{ if(state.mode==="strips"&&!state.markers.length){ toast("Сначала добавьте маркеры"); return; }
+  $("#btnPdf").onclick=()=>{ if(state.mode==="strips"&&!state.design.blank&&!state.markers.length){ toast("Сначала добавьте маркеры"); return; }
     doPdf(currentPagesForOutput(),state.mode==="tracker"?(state.tracker.pageType==="divider"?"разделитель.pdf":"трекер.pdf"):"выкраска.pdf",state.print.calPdf); };
   $("#modalBg").onclick=e=>{ if(e.target===$("#modalBg")) closeModal(); };
   document.addEventListener("keydown",e=>{ if(e.key==="Escape"){ closeDrawer(); closeModal(); } });
